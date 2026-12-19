@@ -63,5 +63,7 @@ export async function recordSecurityEvent(
     // Error de validacion (evento desconocido, etc.): reintentar no sirve.
     if (error.code === "22023") break;
   }
-  console.error(`[security_event_lost] action=${event.action} source=${params.p_source} error=${lastError}`);
+  console.error(
+    `[security_event_lost] action=${event.action} source=${params.p_source} error=${lastError}`,
+  );
 }

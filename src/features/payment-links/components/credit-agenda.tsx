@@ -268,11 +268,13 @@ function AgendaBody({
           <ClientsPanel clients={data.clients} selected={legajo} onSelect={onSelectClient} />
           <ChartCard title="Por estado" hint="Período elegido y lo por acreditar anterior">
             <Donut
-              items={(["pendiente", "programado", "acreditado", "contracargo"] as const).map((k) => ({
-                name: STATUS[k].label,
-                color: STATUS[k].color,
-                value: data.days.reduce((s, d) => s + dayAmount(d, k), 0),
-              }))}
+              items={(["pendiente", "programado", "acreditado", "contracargo"] as const).map(
+                (k) => ({
+                  name: STATUS[k].label,
+                  color: STATUS[k].color,
+                  value: data.days.reduce((s, d) => s + dayAmount(d, k), 0),
+                }),
+              )}
               centerValue={compactMoney(data.days.reduce((s, d) => s + d.total, 0))}
               centerLabel="en la lista"
             />

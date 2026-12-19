@@ -19,7 +19,10 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 // --- Utilidades (en el mismo archivo: se puede desplegar desde el editor del dashboard) ---
 
 class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -27,7 +30,10 @@ class HttpError extends Error {
 function allowedOrigins(): string[] {
   const raw = Deno.env.get("ALLOWED_ORIGINS");
   const list = raw
-    ? raw.split(",").map((s) => s.trim()).filter(Boolean)
+    ? raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
     : ["https://molipay-admin.vercel.app", "http://localhost:8081"];
   return list.map((o) => o.replace(/\/+$/, ""));
 }
@@ -159,9 +165,16 @@ serve(async (req) => {
   const admin = caller.admin;
 
   if (body.action === "cleanup") {
-    const email = String(body.email ?? "").trim().toLowerCase();
-    if (!email.endsWith(`@${TEST_DOMAIN}`)) throw new HttpError(400, "Solo se borran clientes de prueba");
-    const { data: cli } = await admin.from("clientes").select("auth_user_id").eq("correo", email).maybeSingle();
+    const email = String(body.email ?? "")
+      .trim()
+      .toLowerCase();
+    if (!email.endsWith(`@${TEST_DOMAIN}`))
+      throw new HttpError(400, "Solo se borran clientes de prueba");
+    const { data: cli } = await admin
+      .from("clientes")
+      .select("auth_user_id")
+      .eq("correo", email)
+      .maybeSingle();
     await admin.from("clientes").delete().eq("correo", email);
     await admin.from("verificaciones_correo").delete().eq("correo", email);
     if (cli?.auth_user_id) await admin.auth.admin.deleteUser(cli.auth_user_id);
@@ -177,7 +190,11 @@ serve(async (req) => {
     (body.photoUrl ?? "").trim() || Deno.env.get("TEST_PHOTO_URL") || DEFAULT_PHOTO_URL,
   );
   const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
-  const kycFile = (name: string): TestFile => ({ name: `${name}.${ext}`, type: photo.type, data: photo.data });
+  const kycFile = (name: string): TestFile => ({
+    name: `${name}.${ext}`,
+    type: photo.type,
+    data: photo.data,
+  });
   const stamp = new Date().toISOString().replace(/\D/g, "").slice(2, 14);
   const email = `test+${tipo === "juridica" ? "pj" : "pf"}${stamp}@${TEST_DOMAIN}`;
   const password = `Test-${crypto.randomUUID().slice(0, 12)}!`;
@@ -198,7 +215,8 @@ serve(async (req) => {
       steps.push({ key, label, ok: true, detail, ms, created });
       return true;
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
+      const msg =
+        e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e);
       steps.push({ key, label, ok: false, detail: msg, ms: Date.now() - t0 });
       return false;
     }
@@ -206,7 +224,9 @@ serve(async (req) => {
 
   let sessionExpires = "";
   const fmt = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) : "—";
+    iso
+      ? new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })
+      : "—";
 
   /** Lo que realmente quedo en la base despues de cada paso. */
   const facts = async (key: string): Promise<Record<string, string> | undefined> => {
@@ -236,7 +256,11 @@ serve(async (req) => {
       };
     }
     if (key === "login") {
-      return { "Sesión del cliente": "Iniciada", "Vence": sessionExpires || "—", "Usuario": authId ?? "—" };
+      return {
+        "Sesión del cliente": "Iniciada",
+        Vence: sessionExpires || "—",
+        Usuario: authId ?? "—",
+      };
     }
     if (!cli) return undefined;
     const { data: docs } = await admin
@@ -259,16 +283,27 @@ serve(async (req) => {
       };
       if (tipo === "juridica") {
         const [{ data: prof }, { data: rep }, { data: app }] = await Promise.all([
-          admin.from("company_profiles").select("legal_name, activity_code").eq("customer_id", cli.id).maybeSingle(),
+          admin
+            .from("company_profiles")
+            .select("legal_name, activity_code")
+            .eq("customer_id", cli.id)
+            .maybeSingle(),
           admin
             .from("company_members")
             .select("status, submission_id, position")
             .eq("company_id", cli.id)
             .eq("role", "legal_representative")
             .maybeSingle(),
-          admin.from("onboarding_applications").select("status").eq("customer_id", cli.id).eq("process", "initial_onboarding").maybeSingle(),
+          admin
+            .from("onboarding_applications")
+            .select("status")
+            .eq("customer_id", cli.id)
+            .eq("process", "initial_onboarding")
+            .maybeSingle(),
         ]);
-        out["Perfil de la empresa"] = prof ? `${prof.legal_name} · CLAE ${prof.activity_code}` : "—";
+        out["Perfil de la empresa"] = prof
+          ? `${prof.legal_name} · CLAE ${prof.activity_code}`
+          : "—";
         out["Representante legal"] = rep ? `${rep.position ?? "—"} · ${rep.status}` : "—";
         out["Solicitud"] = app?.status ?? "—";
       }
@@ -276,7 +311,10 @@ serve(async (req) => {
     }
     if (key === "documentos") {
       const company = docList.filter((d) => d.submission_id === null).map((d) => d.tipo);
-      return { "Documentos de la empresa": company.join(", ") || "—", "Total de documentos": String(docList.length) };
+      return {
+        "Documentos de la empresa": company.join(", ") || "—",
+        "Total de documentos": String(docList.length),
+      };
     }
     if (key === "solicitud") {
       const { data: app } = await admin
@@ -285,7 +323,11 @@ serve(async (req) => {
         .eq("customer_id", cli.id)
         .eq("process", "initial_onboarding")
         .maybeSingle();
-      return { "Estado de la solicitud": app?.status ?? "—", Enviada: fmt(app?.submitted_at), "Estado del cliente": cli.estado };
+      return {
+        "Estado de la solicitud": app?.status ?? "—",
+        Enviada: fmt(app?.submitted_at),
+        "Estado del cliente": cli.estado,
+      };
     }
     return undefined;
   };
@@ -293,7 +335,11 @@ serve(async (req) => {
   const callFunction = async (name: string, payload: unknown, token: string) => {
     const res = await fetch(`${url}/functions/v1/${name}`, {
       method: "POST",
-      headers: { "content-type": "application/json", apikey: anon, Authorization: `Bearer ${token}` },
+      headers: {
+        "content-type": "application/json",
+        apikey: anon,
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify(payload),
     });
     const data = await res.json().catch(() => ({}));
@@ -354,7 +400,9 @@ serve(async (req) => {
   const logged =
     verified &&
     (await step("login", "Inicio de sesión del cliente", async () => {
-      const client = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+      const client = createClient(url, anon, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error || !data.session) throw new Error(error?.message ?? "Sin sesión");
       userToken = data.session.access_token;
@@ -364,7 +412,11 @@ serve(async (req) => {
   // 4. Datos, perfil y KYC (funcion real crear-cliente) ---------------------------------
   let activityCode = "";
   if (tipo === "juridica") {
-    const { data: act } = await admin.from("economic_activities").select("code").limit(1).maybeSingle();
+    const { data: act } = await admin
+      .from("economic_activities")
+      .select("code")
+      .limit(1)
+      .maybeSingle();
     activityCode = act?.code ?? "";
   }
   const representative = {
@@ -460,27 +512,31 @@ serve(async (req) => {
 
   const submitted =
     logged &&
-    (await step("alta", tipo === "juridica" ? "Datos de la empresa, representante y KYC" : "Datos personales y KYC", async () => {
-      const res = await callFunction(
-        "crear-cliente",
-        {
-          email,
-          tipoCuenta: tipo,
-          nombre: tipo === "juridica" ? "Empresa de Prueba SA" : "Juan Prueba",
-          cuit: tipo === "juridica" ? companyCuit : cuil,
-          perfil,
-          kyc: {
-            dniFrente: kycFile("dni-frente"),
-            dniDorso: kycFile("dni-dorso"),
-            servicio: kycFile("servicio"),
-            selfie: kycFile("selfie"),
+    (await step(
+      "alta",
+      tipo === "juridica" ? "Datos de la empresa, representante y KYC" : "Datos personales y KYC",
+      async () => {
+        const res = await callFunction(
+          "crear-cliente",
+          {
+            email,
+            tipoCuenta: tipo,
+            nombre: tipo === "juridica" ? "Empresa de Prueba SA" : "Juan Prueba",
+            cuit: tipo === "juridica" ? companyCuit : cuil,
+            perfil,
+            kyc: {
+              dniFrente: kycFile("dni-frente"),
+              dniDorso: kycFile("dni-dorso"),
+              servicio: kycFile("servicio"),
+              selfie: kycFile("selfie"),
+            },
           },
-        },
-        userToken,
-      );
-      legajo = res.legajo ?? legajo;
-      return `Legajo ${legajo}`;
-    }));
+          userToken,
+        );
+        legajo = res.legajo ?? legajo;
+        return `Legajo ${legajo}`;
+      },
+    ));
 
   // 5. Jurídica: documentos de la empresa (funcion real subir-documento) ----------------
   const companyDocs = [
@@ -519,7 +575,11 @@ serve(async (req) => {
     });
   }
 
-  const { data: final } = await admin.from("clientes").select("legajo, estado").eq("correo", email).maybeSingle();
+  const { data: final } = await admin
+    .from("clientes")
+    .select("legajo, estado")
+    .eq("correo", email)
+    .maybeSingle();
   return json(req, {
     ok: steps.every((s) => s.ok),
     tipo,
@@ -591,7 +651,10 @@ serve(async (req) => {
           archivo: `${name}.${ext}`,
         })),
         ...(tipo === "juridica"
-          ? companyDocs.map((d) => ({ label: d.label, archivo: `${d.tipo.replace("_", "-")}.${ext}` }))
+          ? companyDocs.map((d) => ({
+              label: d.label,
+              archivo: `${d.tipo.replace("_", "-")}.${ext}`,
+            }))
           : []),
       ],
     },

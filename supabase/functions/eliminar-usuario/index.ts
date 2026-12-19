@@ -24,7 +24,11 @@ serve(async (req) => {
   const db = caller.admin;
 
   if (legajo && !email && !userId) {
-    const { data: customer } = await db.from("clientes").select("correo").eq("legajo", legajo).maybeSingle();
+    const { data: customer } = await db
+      .from("clientes")
+      .select("correo")
+      .eq("legajo", legajo)
+      .maybeSingle();
     if (customer?.correo) email = customer.correo.toLowerCase();
   }
   if (userId && !email) {
@@ -34,8 +38,16 @@ serve(async (req) => {
   if (!email) throw new HttpError(404, "No se encontró el cliente");
 
   // Nunca un usuario del backoffice por esta via.
-  const { data: staff } = await db.from("backoffice_users").select("id").eq("email", email).maybeSingle();
-  if (staff) throw new HttpError(403, "Es un usuario del backoffice: se desactiva desde Usuarios backoffice");
+  const { data: staff } = await db
+    .from("backoffice_users")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
+  if (staff)
+    throw new HttpError(
+      403,
+      "Es un usuario del backoffice: se desactiva desde Usuarios backoffice",
+    );
   if (userId === caller.id) throw new HttpError(403, "No podés eliminar tu propio usuario");
 
   if (!userId) {

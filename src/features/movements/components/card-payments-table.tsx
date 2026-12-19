@@ -63,9 +63,7 @@ const columns: Column<Movement>[] = [
     key: "monto",
     label: "Monto",
     minWidth: 120,
-    render: (r) => (
-      <span className="font-mono tabular-nums">{formatMoney(r.montoOperacion)}</span>
-    ),
+    render: (r) => <span className="font-mono tabular-nums">{formatMoney(r.montoOperacion)}</span>,
   },
   {
     key: "comision",

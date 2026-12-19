@@ -33,8 +33,7 @@ export function ReportsMovements() {
   // asi el Excel suma lo mismo que Comisiones, Unidad de negocio y los dashboards.
   const [soloCompletadas, setSoloCompletadas] = useState(true);
   const rows = all.filter(
-    (r) =>
-      (!from || r.dia >= from) && (!to || r.dia <= to) && (!soloCompletadas || r.completada),
+    (r) => (!from || r.dia >= from) && (!to || r.dia <= to) && (!soloCompletadas || r.completada),
   );
 
   const columns: Column<Movimiento>[] = [
@@ -146,13 +145,20 @@ export function ReportsMovements() {
 
   // Totales al pie del Excel: solo completadas, por sentido.
   const completadas = rows.filter((r) => r.completada);
-  const sumar = (xs: typeof rows) =>
-    Math.round(xs.reduce((a, r) => a + r.montoNum, 0) * 100) / 100;
+  const sumar = (xs: typeof rows) => Math.round(xs.reduce((a, r) => a + r.montoNum, 0) * 100) / 100;
   const entradas = completadas.filter((r) => INGRESOS.has(r.tipo));
   const salidas = completadas.filter((r) => !INGRESOS.has(r.tipo));
   const totalRows = [
-    { "ID COELSA": "TOTAL ENTRADAS (completadas)", Monto: sumar(entradas), Tipo: `${entradas.length} operaciones` },
-    { "ID COELSA": "TOTAL SALIDAS (completadas)", Monto: sumar(salidas), Tipo: `${salidas.length} operaciones` },
+    {
+      "ID COELSA": "TOTAL ENTRADAS (completadas)",
+      Monto: sumar(entradas),
+      Tipo: `${entradas.length} operaciones`,
+    },
+    {
+      "ID COELSA": "TOTAL SALIDAS (completadas)",
+      Monto: sumar(salidas),
+      Tipo: `${salidas.length} operaciones`,
+    },
   ];
 
   return (

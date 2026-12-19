@@ -16,6 +16,7 @@
 
 import { userMessage, AppError } from "@/shared/lib/errors";
 import { env } from "@/app/env";
+import { supabase } from "@/infrastructure/supabase/client";
 
 export type SubaccountKind = "Operativa" | "Recaudacion" | "Garantias" | "Sueldos";
 
@@ -77,14 +78,16 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
       "not_configured",
     );
   }
+  // El backend autoriza con la sesion del operador (permiso customers.cvu.manage).
+  const { data: sesion } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+  const token = sesion.session?.access_token;
   let res: Response;
   try {
     res = await fetch(`${env.BACKEND_URL}${path}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        // Si en el futuro el backend exige auth de Supabase, esto seria el
-        // header `Authorization: Bearer <jwt>` que sacas de useAuth().
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(body),
     });

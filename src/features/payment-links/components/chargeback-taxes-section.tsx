@@ -13,7 +13,10 @@ import { formatDateTime, formatMoney } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import { Card } from "@/shared/ui/card";
 
-const STATE_TXT: Record<ChargebackTaxes["state"], { label: string; tone: "danger" | "success" | "warn" | "neutral" }> = {
+const STATE_TXT: Record<
+  ChargebackTaxes["state"],
+  { label: string; tone: "danger" | "success" | "warn" | "neutral" }
+> = {
   cobrado: { label: "Cobrados", tone: "danger" },
   devuelto: { label: "Devueltos", tone: "success" },
   estimado: { label: "Se cobran al retener", tone: "warn" },
@@ -65,7 +68,9 @@ export function ChargebackTaxesSection({ chargebackId }: { chargebackId: string 
         <h4 className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <Receipt size={14} /> Impuestos del contracargo
         </h4>
-        {q.data && <Badge tone={STATE_TXT[q.data.state].tone}>{STATE_TXT[q.data.state].label}</Badge>}
+        {q.data && (
+          <Badge tone={STATE_TXT[q.data.state].tone}>{STATE_TXT[q.data.state].label}</Badge>
+        )}
       </div>
       {q.isLoading ? (
         <p className="text-xs text-muted-foreground">Cargando…</p>
@@ -108,7 +113,9 @@ export function BatchChargebacksSection({ batchId }: { batchId: string }) {
                 <Badge tone={c.status === "Cerrado_retenido" ? "danger" : "neutral"}>
                   {STATUS_LABEL[c.status as StatusContra] ?? c.status}
                 </Badge>
-                <span className="font-mono tabular-nums text-red-700">-{formatMoney(c.amount)}</span>
+                <span className="font-mono tabular-nums text-red-700">
+                  -{formatMoney(c.amount)}
+                </span>
               </span>
             </div>
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">

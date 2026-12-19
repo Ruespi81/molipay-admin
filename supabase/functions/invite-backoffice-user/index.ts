@@ -21,7 +21,13 @@ import {
   serve,
 } from "../_shared/backoffice.ts";
 
-type Body = { fullName?: string; email?: string; roleId?: string; staffCode?: string; redirectTo?: string };
+type Body = {
+  fullName?: string;
+  email?: string;
+  roleId?: string;
+  staffCode?: string;
+  redirectTo?: string;
+};
 
 serve(async (req) => {
   const caller = await requirePermission(req, "backoffice.users.invite");
@@ -43,17 +49,30 @@ serve(async (req) => {
   if (!role) throw new HttpError(400, "El rol no existe");
   if (role.is_superadmin) {
     const { data: callerIsAdmin } = await caller.user.rpc("is_admin");
-    if (callerIsAdmin !== true) throw new HttpError(403, "Solo un Admin puede invitar a otro Admin");
+    if (callerIsAdmin !== true)
+      throw new HttpError(403, "Solo un Admin puede invitar a otro Admin");
   }
 
-  const { data: existing } = await caller.admin.from("backoffice_users").select("id").eq("email", email).maybeSingle();
+  const { data: existing } = await caller.admin
+    .from("backoffice_users")
+    .select("id")
+    .eq("email", email)
+    .maybeSingle();
   if (existing) throw new HttpError(409, "Ya existe un usuario del backoffice con ese email");
 
   // Staff code: the given one or the email's local part; must be unique.
-  const base = ((body.staffCode ?? "").trim() || email.split("@")[0]).toUpperCase().replace(/[^A-Z0-9._-]/g, "").slice(0, 30) || "USR";
+  const base =
+    ((body.staffCode ?? "").trim() || email.split("@")[0])
+      .toUpperCase()
+      .replace(/[^A-Z0-9._-]/g, "")
+      .slice(0, 30) || "USR";
   let staffCode = base;
   for (let i = 2; i < 50; i++) {
-    const { data: taken } = await caller.admin.from("backoffice_users").select("id").eq("staff_code", staffCode).maybeSingle();
+    const { data: taken } = await caller.admin
+      .from("backoffice_users")
+      .select("id")
+      .eq("staff_code", staffCode)
+      .maybeSingle();
     if (!taken) break;
     if (body.staffCode) throw new HttpError(409, `El legajo ${staffCode} ya está en uso`);
     staffCode = `${base}${i}`;
@@ -67,10 +86,16 @@ serve(async (req) => {
   if (invErr || !invited?.user) {
     const msg = invErr?.message ?? "";
     if (/already been registered|already exists/i.test(msg)) {
-      throw new HttpError(409, "Ese email ya tiene una cuenta en la plataforma (por ejemplo, de cliente). Usá otro email.");
+      throw new HttpError(
+        409,
+        "Ese email ya tiene una cuenta en la plataforma (por ejemplo, de cliente). Usá otro email.",
+      );
     }
     if (/rate limit/i.test(msg)) {
-      throw new HttpError(429, "Se alcanzó el límite de emails por hora. Configurá el SMTP (Resend) en Supabase o probá más tarde.");
+      throw new HttpError(
+        429,
+        "Se alcanzó el límite de emails por hora. Configurá el SMTP (Resend) en Supabase o probá más tarde.",
+      );
     }
     throw new HttpError(400, msg || "No se pudo enviar la invitación");
   }

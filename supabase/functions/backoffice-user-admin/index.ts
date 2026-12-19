@@ -14,7 +14,14 @@
 //
 // Deploy: supabase functions deploy backoffice-user-admin
 
-import { HttpError, json, readJson, requirePermission, safeRedirect, serve } from "../_shared/backoffice.ts";
+import {
+  HttpError,
+  json,
+  readJson,
+  requirePermission,
+  safeRedirect,
+  serve,
+} from "../_shared/backoffice.ts";
 import { recordSecurityEvent } from "../_shared/security-events.ts";
 
 type Body = { action?: string; userId?: string; active?: boolean; redirectTo?: string };
@@ -27,9 +34,13 @@ serve(async (req) => {
   if (!userId) throw new HttpError(400, "Falta el usuario");
 
   if (body.action === "set_active") {
-    if (typeof body.active !== "boolean") throw new HttpError(400, "Falta indicar activo o inactivo");
+    if (typeof body.active !== "boolean")
+      throw new HttpError(400, "Falta indicar activo o inactivo");
     const caller = await requirePermission(req, "backoffice.users.deactivate");
-    const { error } = await caller.user.rpc("backoffice_user_set_active", { p_user_id: userId, p_active: body.active });
+    const { error } = await caller.user.rpc("backoffice_user_set_active", {
+      p_user_id: userId,
+      p_active: body.active,
+    });
     if (error) throw new HttpError(error.code === "42501" ? 403 : 400, error.message);
 
     const { error: banErr } = await caller.admin.auth.admin.updateUserById(userId, {
@@ -38,7 +49,10 @@ serve(async (req) => {
     if (banErr) {
       // The DB already deactivated it (no permissions); the Auth ban is the second layer.
       console.error("ban", banErr.message);
-      return json(req, { ok: true, warning: "Usuario desactivado; no se pudo bloquear su sesión en Auth." });
+      return json(req, {
+        ok: true,
+        warning: "Usuario desactivado; no se pudo bloquear su sesión en Auth.",
+      });
     }
     return json(req, { ok: true });
   }
@@ -56,11 +70,15 @@ serve(async (req) => {
     if (!target.is_active) throw new HttpError(400, "El usuario está inactivo: activalo primero");
 
     const isInvitation = !target.password_set_at;
-    const caller = await requirePermission(req, isInvitation ? "backoffice.users.invite" : "backoffice.users.update");
+    const caller = await requirePermission(
+      req,
+      isInvitation ? "backoffice.users.invite" : "backoffice.users.update",
+    );
     const targetRole = Array.isArray(target.roles) ? target.roles[0] : target.roles;
     if (targetRole?.is_superadmin && target.id !== caller.id) {
       const { data: callerIsAdmin } = await caller.user.rpc("is_admin");
-      if (callerIsAdmin !== true) throw new HttpError(403, "Solo un Admin puede resetear la clave de otro Admin");
+      if (callerIsAdmin !== true)
+        throw new HttpError(403, "Solo un Admin puede resetear la clave de otro Admin");
     }
 
     const { error: updErr } = await caller.admin
@@ -74,7 +92,10 @@ serve(async (req) => {
     });
     if (mailError) {
       if (/rate limit/i.test(mailError.message)) {
-        throw new HttpError(429, "Se alcanzó el límite de emails por hora. Configurá el SMTP (Resend) en Supabase o probá más tarde.");
+        throw new HttpError(
+          429,
+          "Se alcanzó el límite de emails por hora. Configurá el SMTP (Resend) en Supabase o probá más tarde.",
+        );
       }
       throw new HttpError(400, mailError.message);
     }

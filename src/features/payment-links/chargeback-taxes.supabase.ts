@@ -59,7 +59,10 @@ function toTaxes(r: Raw | null | undefined): ChargebackTaxes {
 
 export const QK_CHARGEBACK_TAXES = ["contracargos", "impuestos"] as const;
 
-export async function getChargebackTaxes(chargebackId: string, { signal }: { signal?: AbortSignal } = {}) {
+export async function getChargebackTaxes(
+  chargebackId: string,
+  { signal }: { signal?: AbortSignal } = {},
+) {
   const r = await callRpc<Raw | null>(
     "contracargo_impuestos",
     { p_contracargo_id: chargebackId },

@@ -141,10 +141,7 @@ async function main() {
   import("fs").then((fs) => fs.writeFileSync(svgPath, svg));
 
   // Convert to PNG
-  await sharp(Buffer.from(svg))
-    .resize(W, H)
-    .png({ quality: 95 })
-    .toFile(pngPath);
+  await sharp(Buffer.from(svg)).resize(W, H).png({ quality: 95 }).toFile(pngPath);
 
   console.log(`✅ OG image generated: ${pngPath}`);
   console.log(`   SVG reference: ${svgPath}`);

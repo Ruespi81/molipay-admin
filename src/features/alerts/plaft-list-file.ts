@@ -15,12 +15,7 @@ const COLUMNS: Record<keyof PlaftListEntry, string[]> = {
 };
 
 const key = (h: string) =>
-  h
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "_");
+  h.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase().replace(/\s+/g, "_");
 
 export async function readPlaftListFile(file: File): Promise<PlaftListEntry[]> {
   const wb = XLSX.read(await file.arrayBuffer(), { type: "array", raw: false });

@@ -43,7 +43,8 @@ dist-ssr
 /IDENTIDAD/
 /DOCS-REPORTES/
 /imágenes/
-/docs/
+# La documentacion tecnica se versiona (anula el ignore global de docs/)
+!/docs/
 src-admin.zip
 *.zip
 *.xlsx

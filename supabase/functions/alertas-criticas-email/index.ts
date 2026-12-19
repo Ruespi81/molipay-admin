@@ -39,24 +39,38 @@ Deno.serve(async (req) => {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!url || !service) return json({ ok: false, message: "Falta configuración del servidor" }, 500);
+  if (!url || !service)
+    return json({ ok: false, message: "Falta configuración del servidor" }, 500);
   if (!apiKey || to.length === 0) {
     return json({ ok: false, message: "Falta RESEND_API_KEY o ALERTAS_EMAIL_TO" }, 503);
   }
 
-  const sb = createClient(url, service, { auth: { autoRefreshToken: false, persistSession: false } });
+  const sb = createClient(url, service, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 
   const { data, error } = await sb.rpc("alertas_criticas_por_enviar", { p_limite: 50 });
-  if (error) return json({ ok: false, message: `alertas_criticas_por_enviar: ${error.message}` }, 500);
+  if (error)
+    return json({ ok: false, message: `alertas_criticas_por_enviar: ${error.message}` }, 500);
   const alerts = (data ?? []) as CriticalAlert[];
   if (alerts.length === 0) return json({ ok: true, pending: 0, sent: 0 });
 
-  const items = alerts.map((a) => ({ clave: a.clave, tipo: a.tipo, titulo: a.titulo, detalle: a.detalle }));
+  const items = alerts.map((a) => ({
+    clave: a.clave,
+    tipo: a.tipo,
+    titulo: a.titulo,
+    detalle: a.detalle,
+  }));
   try {
     await sendResend(apiKey, to, renderEmail(alerts));
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    await sb.rpc("alertas_email_registrar", { p_items: items, p_destinatarios: to, p_ok: false, p_error: message });
+    await sb.rpc("alertas_email_registrar", {
+      p_items: items,
+      p_destinatarios: to,
+      p_ok: false,
+      p_error: message,
+    });
     return json({ ok: false, pending: alerts.length, sent: 0, message }, 502);
   }
 
@@ -72,7 +86,10 @@ Deno.serve(async (req) => {
 });
 
 const escapeHtml = (v: string) =>
-  v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  v.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
 
 const fechaAr = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) : "";
@@ -103,12 +120,19 @@ function renderEmail(alerts: CriticalAlert[]): { subject: string; html: string; 
       </table>
     </td></tr></table></body></html>`;
   const text = alerts
-    .map((a) => `- ${a.titulo}: ${a.detalle ?? ""} (${fechaAr(a.fecha)})${base && a.link ? ` ${base}${a.link}` : ""}`)
+    .map(
+      (a) =>
+        `- ${a.titulo}: ${a.detalle ?? ""} (${fechaAr(a.fecha)})${base && a.link ? ` ${base}${a.link}` : ""}`,
+    )
     .join("\n");
   return { subject, html, text: `Alertas críticas de MoliPay:\n${text}` };
 }
 
-async function sendResend(apiKey: string, to: string[], mail: { subject: string; html: string; text: string }) {
+async function sendResend(
+  apiKey: string,
+  to: string[],
+  mail: { subject: string; html: string; text: string },
+) {
   const from = Deno.env.get("RESEND_FROM") || "MoliPay Alertas <alertas@molipay.com.ar>";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -127,5 +151,8 @@ function timingSafeEqual(a: string, b: string): boolean {
 }
 
 function json(payload: unknown, status = 200) {
-  return new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
 }

@@ -4,9 +4,10 @@
 // backoffice.users.invite). Se deja respondiendo 410 hasta borrarla del
 // proyecto:  supabase functions delete crear-admin
 
-Deno.serve(() =>
-  new Response(JSON.stringify({ error: "Función retirada: usá invite-backoffice-user." }), {
-    status: 410,
-    headers: { "content-type": "application/json" },
-  })
+Deno.serve(
+  () =>
+    new Response(JSON.stringify({ error: "Función retirada: usá invite-backoffice-user." }), {
+      status: 410,
+      headers: { "content-type": "application/json" },
+    }),
 );

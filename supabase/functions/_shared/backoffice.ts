@@ -11,7 +11,10 @@ import { recordSecurityEvent } from "./security-events.ts";
 export function allowedOrigins(): string[] {
   const env = Deno.env.get("ALLOWED_ORIGINS");
   const list = env
-    ? env.split(",").map((s) => s.trim()).filter(Boolean)
+    ? env
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
     : ["https://molipay-admin.vercel.app", "http://localhost:8081"];
   return list.map((o) => o.replace(/\/+$/, ""));
 }
@@ -28,7 +31,10 @@ export function corsHeaders(req: Request): Record<string, string> {
 }
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }

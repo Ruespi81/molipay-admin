@@ -66,9 +66,7 @@ export function BatchesDelDay({
   }, [ofBrand]);
 
   const ready = ofBrand.filter((l) => l.elegible);
-  const blocked = ofBrand.filter(
-    (l) => !l.elegible && l.estado_dia === "pendiente",
-  );
+  const blocked = ofBrand.filter((l) => !l.elegible && l.estado_dia === "pendiente");
   const reasons = useMemo(() => {
     const m = new Map<string, { n: number; amount: number }>();
     for (const l of blocked) {

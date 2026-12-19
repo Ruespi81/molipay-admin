@@ -7,15 +7,15 @@ const settlement = {
   bruto: 1050,
   neto_payway: 985.95,
   tasa_pct: 4,
-  tasa_monto: 42,
+  tasa_monto: 39.44,
   iva_pct: 21,
-  iva_tasa_monto: 8.82,
+  iva_tasa_monto: 8.28,
   cierre_pct: 0.45,
-  cierre_monto: 4.73,
+  cierre_monto: 4.44,
   impuestos_monto: 0,
   compensacion_adelantos: 0,
   recuperacion_deuda: 0,
-  neto_a_acreditar: 930.4,
+  neto_a_acreditar: 933.79,
 } as CalculoBatch;
 
 const projection: BatchProjection = {
@@ -26,17 +26,17 @@ const projection: BatchProjection = {
   impuestosMonto: 21,
   netoPayway: 997.5,
   tasaPct: 4,
-  tasaMonto: 42,
+  tasaMonto: 39.9,
   ivaPct: 21,
-  ivaMonto: 8.82,
+  ivaMonto: 8.38,
   cierrePct: 0.45,
-  cierreMonto: 4.73,
+  cierreMonto: 4.49,
   usaIibb: false,
   iibb: null,
   usaDyc: false,
   dyc: null,
   compensacionAdelantos: 0,
-  netoFinal: 941.95,
+  netoFinal: 944.73,
 };
 
 describe("verifySettlement", () => {
@@ -45,7 +45,8 @@ describe("verifySettlement", () => {
   });
 
   it("reports a rate calculated on the wrong base", () => {
-    const wrong = { ...settlement, tasa_monto: 39.44 };
+    // 42 = 4% del bruto: la tasa y el cierre se calculan sobre el neto de Payway.
+    const wrong = { ...settlement, tasa_monto: 42 };
     expect(verifySettlement(wrong).map((m) => m.concepto)).toEqual(["Tasa MoliPay"]);
   });
 
@@ -54,7 +55,7 @@ describe("verifySettlement", () => {
       ...settlement,
       impuestos_monto: 26.25,
       compensacion_adelantos: 200,
-      neto_a_acreditar: 704.15,
+      neto_a_acreditar: 707.54,
     };
     expect(verifySettlement(withAdvance)).toEqual([]);
   });
@@ -70,7 +71,7 @@ describe("verifyProjection", () => {
       ...projection,
       usaIibb: true,
       iibb: { alicuota: 2.5, monto: 26.25, nota: null },
-      netoFinal: 915.7,
+      netoFinal: 918.48,
     };
     expect(verifyProjection(withIibb)).toEqual([]);
   });
@@ -82,7 +83,7 @@ describe("verifyProjection", () => {
       iibb: { alicuota: 2.5, monto: 26.25, nota: null },
       usaDyc: true,
       dyc: { alicuota: 0.6, monto: 6.3, nota: null },
-      netoFinal: 909.4,
+      netoFinal: 912.18,
     };
     expect(verifyProjection(withBoth)).toEqual([]);
   });
